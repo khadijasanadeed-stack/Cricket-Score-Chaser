@@ -1,0 +1,5 @@
+{
+  "name": "Cricket Score Chaser",
+  "description": "A text-based cricket game simulator where you make strategic decisions and the Gemini AI generates realistic play-by-play commentary and outcomes for a thrilling T20 chase.",
+  "requestFramePermissions": []
+}
