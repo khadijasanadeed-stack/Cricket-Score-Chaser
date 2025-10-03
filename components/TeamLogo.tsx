@@ -1,6 +1,6 @@
 import React from 'react';
 
-const SvgLogo: React.FC<{
+const SvgFallbackLogo: React.FC<{
     bgColor: string;
     textColor: string;
     text: string;
@@ -24,19 +24,40 @@ const SvgLogo: React.FC<{
     </svg>
 );
 
+export const TeamLogo: React.FC<{ logo: string; teamName: string; className?: string }> = ({ logo, teamName, className }) => {
+    const isUrl = logo.startsWith('https://');
 
-const TeamLogos: Record<string, React.FC<React.SVGProps<SVGSVGElement>>> = {
-    'IND': (props) => <SvgLogo {...props} bgColor="#0084FF" textColor="#FF9933" text="IND" ariaLabel="India team logo" />,
-    'AUS': (props) => <SvgLogo {...props} bgColor="#006847" textColor="#FFCD00" text="AUS" ariaLabel="Australia team logo" />,
-    'CSK': (props) => <SvgLogo {...props} bgColor="#FDB913" textColor="#0081E5" text="CSK" ariaLabel="Chennai Super Kings team logo" />,
-    'MI': (props) => <SvgLogo {...props} bgColor="#004B8D" textColor="#DAA520" text="MI" ariaLabel="Mumbai Indians team logo" />,
-};
-
-export const TeamLogo: React.FC<{ logoKey: string; className?: string }> = ({ logoKey, className }) => {
-    const LogoComponent = TeamLogos[logoKey];
-    if (LogoComponent) {
-        return <LogoComponent className={className} />;
+    if (isUrl) {
+        return (
+            <div className={`w-full h-full rounded-full overflow-hidden bg-white flex items-center justify-center p-1 ${className || ''}`}>
+                <img
+                    src={logo}
+                    alt={`${teamName} logo`}
+                    className="w-full h-full object-contain"
+                />
+            </div>
+        );
     }
-    // Fallback to emoji if no SVG logo is found
-    return <span className={`text-3xl leading-none flex items-center justify-center ${className || ''}`}>{logoKey}</span>;
+    
+    // Fallback for custom teams (non-URL logos)
+    const pseudoRandomColor = (str: string) => {
+        let hash = 0;
+        for (let i = 0; i < str.length; i++) {
+            hash = str.charCodeAt(i) + ((hash << 5) - hash);
+        }
+        const c = (hash & 0x00FFFFFF)
+            .toString(16)
+            .toUpperCase();
+        return "#" + "00000".substring(0, 6 - c.length) + c;
+    };
+
+    return (
+        <SvgFallbackLogo 
+            svgProps={{ className }}
+            bgColor={pseudoRandomColor(teamName)} 
+            textColor="#FFFFFF" 
+            text={logo} 
+            ariaLabel={`${teamName} logo`}
+        />
+    );
 };

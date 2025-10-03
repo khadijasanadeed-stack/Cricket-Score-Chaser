@@ -1,22 +1,61 @@
-import React from 'react';
-import { GameState, BattingAction } from '../types';
+
+import React, { useEffect } from 'react';
+import { GameState, BattingAction, Player } from '../types';
 import Scoreboard from './Scoreboard';
 import CommentaryFeed from './CommentaryFeed';
 import ActionControls from './ActionControls';
+import { playSound } from '../services/soundService';
 
 interface GameScreenProps {
   gameState: GameState;
   onPlay: (action: BattingAction) => void;
   isLoading: boolean;
+  isVoiceEnabled: boolean;
+  onToggleVoice: () => void;
+  areSfxEnabled: boolean;
+  onToggleSfx: () => void;
+  striker: Player | null;
+  nonStriker: Player | null;
+  currentBowler: Player | null;
+  onSaveGame: () => void;
+  notification: { message: string; type: 'success' | 'error' } | null;
+  isPowerPlayAvailable: boolean;
 }
 
-const GameScreen: React.FC<GameScreenProps> = ({ gameState, onPlay, isLoading }) => {
-  const currentBatsman = gameState.batsmen[gameState.currentBatsmanIndex] ?? null;
-  const currentBowler = gameState.bowlers[gameState.currentBowlerIndex] ?? null;
+export const GameScreen: React.FC<GameScreenProps> = ({ gameState, onPlay, isLoading, isVoiceEnabled, onToggleVoice, areSfxEnabled, onToggleSfx, striker, nonStriker, currentBowler, onSaveGame, notification, isPowerPlayAvailable }) => {
+  useEffect(() => {
+    if (!gameState.lastOutcome || !areSfxEnabled) return;
 
+    const { runs, isWicket } = gameState.lastOutcome;
+
+    playSound('batHit');
+
+    // Delay outcome sounds slightly for realism
+    setTimeout(() => {
+      if (isWicket) {
+        playSound('wicket');
+      } else if (runs === 6 || runs === 4) {
+        playSound('cheer');
+      } else if (runs > 0 && runs < 4) {
+        playSound('single');
+      } else if (runs === 0) {
+        playSound('dotBall');
+      }
+    }, 150);
+
+  }, [gameState.lastOutcome, areSfxEnabled]);
+  
   return (
-    <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 p-4 bg-black/30 rounded-lg shadow-2xl border border-gray-700">
-      <div className="lg:col-span-3">
+    <div className="relative space-y-4 p-4 bg-slate-950/50 rounded-2xl shadow-2xl border border-slate-800 backdrop-blur-lg">
+       {notification && (
+        <div className={`absolute top-4 right-4 text-white py-2 px-4 rounded-lg shadow-lg z-50 animate-pulse ${
+            notification.type === 'success' ? 'bg-green-600' : 'bg-red-600'
+        }`}>
+            {notification.message}
+        </div>
+      )}
+
+      <div>
         <Scoreboard 
             score={gameState.score}
             wickets={gameState.wickets}
@@ -27,18 +66,30 @@ const GameScreen: React.FC<GameScreenProps> = ({ gameState, onPlay, isLoading })
             lastOutcome={gameState.lastOutcome}
             playerTeam={gameState.playerTeam}
             opponentTeam={gameState.opponentTeam}
-            currentBatsman={currentBatsman}
+            striker={striker}
+            nonStriker={nonStriker}
             currentBowler={currentBowler}
         />
       </div>
-      <div className="lg:col-span-2 h-96 lg:h-auto">
-         <CommentaryFeed commentary={gameState.commentary} />
-      </div>
-      <div className="lg:col-span-1">
-        <ActionControls onPlay={onPlay} isLoading={isLoading} />
+
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <ActionControls 
+          onPlay={onPlay} 
+          isLoading={isLoading} 
+          isPowerPlayAvailable={isPowerPlayAvailable} 
+          gameState={gameState}
+          striker={striker}
+          currentBowler={currentBowler}
+        />
+        <CommentaryFeed 
+          commentary={gameState.commentary} 
+          isVoiceEnabled={isVoiceEnabled}
+          onToggleVoice={onToggleVoice}
+          onSaveGame={onSaveGame}
+          areSfxEnabled={areSfxEnabled}
+          onToggleSfx={onToggleSfx}
+        />
       </div>
     </div>
   );
 };
-
-export default GameScreen;
